@@ -562,15 +562,16 @@ html[data-theme="light"] #back-to-top{background:rgba(255,255,255,.92);color:#26
 <style>
 /* V5: precisely center the day/night toggle and align the knob to both ends */
 .theme-switch{box-sizing:border-box}
-.theme-track{box-sizing:border-box}
-.theme-knob{top:50%;margin-top:-12px;width:24px;height:24px;left:3px}
+.theme-track{box-sizing:border-box;padding:3px 5px}
+.theme-sky,.theme-night{width:24px;height:24px}
+.theme-knob{top:50%;margin-top:-12px;width:24px;height:24px;left:5px}
 .knob-sun,.knob-moon{display:grid;place-items:center;line-height:1;width:100%;height:100%;inset:0}
-html[data-theme="dark"] .theme-knob{transform:translateX(40px)}
+html[data-theme="dark"] .theme-knob{transform:translateX(39px)}
 html[data-theme="light"] .theme-knob{transform:translateX(0)}
 @media(max-width:600px){
   .theme-switch{width:70px;height:32px}
-  .theme-knob{top:50%;margin-top:-12px}
-  html[data-theme="dark"] .theme-knob{transform:translateX(40px)}
+  .theme-knob{top:50%;margin-top:-12px;left:5px}
+  html[data-theme="dark"] .theme-knob{transform:translateX(33px)}
 }
 
 /* V6: refined layout, result actions and mobile-safe spacing */
@@ -2071,6 +2072,8 @@ async function packLesson(lesson){
   const d={
     n:lesson.title,
     c:lesson.code,
+    sq:($('shq')&&$('shq').checked)?1:0,
+    so:($('sho')&&$('sho').checked)?1:0,
     im:images,
     ps:passages,
     q:list.map(q=>({
@@ -2125,6 +2128,8 @@ async function unpackExam(t){
   if(!list.length)throw new Error('empty');
   const title=String(d.n||'Đề trắc nghiệm').slice(0,200);
   const code=String(d.c||'').slice(0,12);
+  if($('shq')&&d.sq!==undefined)$('shq').checked=Boolean(d.sq);
+  if($('sho')&&d.so!==undefined)$('sho').checked=Boolean(d.so);
   lessons=[{title,code,questions:list}];
   activeLessonIdx=0;
 }
@@ -2180,6 +2185,29 @@ function showLessonHub(){
       grid.appendChild(card);
     });
     hub.appendChild(grid);
+    const allTotal=lessons.reduce((s,l)=>s+l.questions.length,0);
+    const allRow=document.createElement('div');allRow.className='row';allRow.style.marginTop='14px';
+    const allBtn=document.createElement('button');allBtn.type='button';allBtn.className='go';allBtn.style.marginTop='0';
+    allBtn.textContent='🔀 Làm tất cả các bài gộp chung ('+allTotal+' câu) ›';
+    allBtn.onclick=()=>{
+      const combined={
+        title:($('nm').value.trim()||'Tổng hợp tất cả các bài'),
+        code:'ALL',
+        questions:lessons.flatMap(l=>l.questions.map(q=>({...q,options:[...q.options]})))
+      };
+      lessons.push(combined);
+      activeLessonIdx=lessons.length-1;
+      exam={name:combined.title,code:combined.code};
+      attempt();
+      checked=false;
+      reviewFilter='all';
+      prepareLessonQuestions(combined);
+      lessons.pop();
+      render();
+      requestAnimationFrame(()=> $('out').scrollIntoView({behavior:'smooth',block:'start'}));
+    };
+    allRow.appendChild(allBtn);
+    hub.appendChild(allRow);
     o.appendChild(hub);
   }
 
@@ -2220,6 +2248,17 @@ function showIntro(appendMode=false){
     const v=document.createElement('b');v.textContent=r[2];
     d.append(l,v);c.appendChild(d);
   });
+
+  const optRow=document.createElement('div');optRow.className='row';optRow.style.marginTop='12px';
+  const lblQ=document.createElement('label');lblQ.className='f';
+  const cbQ=document.createElement('input');cbQ.type='checkbox';cbQ.checked=Boolean($('shq')&&$('shq').checked);
+  cbQ.onchange=()=>{if($('shq'))$('shq').checked=cbQ.checked};
+  lblQ.append(cbQ,' Xáo câu hỏi');
+  const lblO=document.createElement('label');lblO.className='f';
+  const cbO=document.createElement('input');cbO.type='checkbox';cbO.checked=Boolean($('sho')&&$('sho').checked);
+  cbO.onchange=()=>{if($('sho'))$('sho').checked=cbO.checked};
+  lblO.append(cbO,' Xáo đáp án A, B, C, D');
+  optRow.append(lblQ,lblO);c.appendChild(optRow);
 
   const b=document.createElement('button');b.className='go';b.textContent='Bắt đầu làm '+exam.name+' ›';
   b.onclick=()=>{
@@ -2364,7 +2403,7 @@ function render(){
       attempt();
       checked=false;
       reviewFilter='all';
-      prepareLessonQuestions(currentLesson);
+      prepareLessonQuestions(currentLesson||{title:exam.name,code:exam.code,questions:qs});
       render();
       $('out').scrollIntoView({behavior:'smooth',block:'start'});
     };
@@ -2380,6 +2419,7 @@ function render(){
         if(!wrongQuestions.length)return;
         attempt();
         qs=wrongQuestions.map(q=>({...q,options:[...q.options],pick:-1}));
+        if($('shq')&&$('shq').checked)shuf(qs);
         qs.forEach((q,idx)=>q.localNum=idx+1);
         wrongOnlyMode=true;
         checked=false;
@@ -2505,6 +2545,9 @@ function render(){
     }
 
     const h=document.createElement('h3'),n=document.createElement('b');n.textContent='Câu '+q.localNum;h.append(n);
+    if($('shq')&&$('shq').checked&&q.num){
+      const origTag=document.createElement('span');origTag.className='qtag';origTag.textContent='Gốc: Câu '+q.num;h.append(origTag);
+    }
     if(checked){
       const stTag=document.createElement('span');stTag.className='qtag';
       const status=getQuestionStatus(q);
