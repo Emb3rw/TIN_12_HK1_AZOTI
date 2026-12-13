@@ -2631,7 +2631,18 @@ function render(){
   };
   addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(update);ticking=true}},{passive:true});
   addEventListener('resize',update,{passive:true});
-  top.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  top.addEventListener('click',()=>{
+    const outEl=doc.getElementById('out');
+    if(typeof checked!=='undefined'&&checked){
+      const sc=doc.getElementById('score');
+      const resCard=sc?sc.closest('.card'):(outEl&&outEl.querySelector('.card'));
+      if(resCard){resCard.scrollIntoView({behavior:'auto',block:'start'});return;}
+    }else if(outEl){
+      const firstQ=outEl.querySelector('.q');
+      if(firstQ){firstQ.scrollIntoView({behavior:'auto',block:'start'});return;}
+    }
+    scrollTo({top:0,behavior:'auto'});
+  });
   doc.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
       const modal=doc.getElementById('zoom-modal');
