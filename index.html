@@ -899,17 +899,17 @@ html[data-theme="light"] .fbtn{background:rgba(255,255,255,.52);border-color:rgb
   .opts:not(.done) .opt{padding-right:38px}
   .opts:not(.done) .opt.sel:after{right:10px;width:20px;height:20px;font-size:11.5px}
 }
-/* Hiệu ứng trượt Băng Chuyền 3D khi bấm Nộp bài / Làm lại bài */
-html.sliding-3d-lock,html.sliding-3d-lock body{overflow-x:clip!important}
+/* Hiệu ứng trượt Băng Chuyền 3D mượt (không giật cuối chuyển động) */
+html,body{overflow-x:clip}
 .slide3d-overlay{
   position:fixed;inset:0;z-index:950;pointer-events:none;overflow:hidden;
   perspective:1200px;perspective-origin:50% 46%;
 }
 .slide3d-plane{
-  position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 46%;will-change:transform,opacity;
+  position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 46%;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform,opacity;
 }
-#out.sliding-3d{will-change:transform,opacity;transform-style:preserve-3d}
-#out.sliding-3d .card{animation:none!important}
+#out.no-rise .card,#out.no-rise .lesson-card{animation:none!important}
 @media(prefers-reduced-motion:reduce){.q,.opt{transition:none!important}.opts .opt:hover:not(:disabled){transform:none}}
 </style>
 </head>
@@ -2453,6 +2453,7 @@ function slugify(str) {
 
 function showLessonHub(){
   activeLesson=null;
+  if($('out'))$('out').classList.remove('no-rise');
   const o=$('out');o.innerHTML='';
   if(!lessons.length)return;
 
@@ -2713,34 +2714,58 @@ function attachQuickPassageImage(lessonTitle,passageGroupId){
   picker.click();
 }
 
-/* Hiệu ứng trượt Băng Chuyền 3D (Kiểu 2 — nhịp chậm mượt ~1.04s) khi Nộp bài & Làm lại */
+/* Hiệu ứng trượt Băng Chuyền 3D mượt (không nảy ngược, không giật lại riseIn khi dừng) */
 let __sliding3d=false;
 function animateScoreRoll(okTarget,gradable,pointStr){
   const el=$('score');
   if(!el||!gradable)return;
   const finalTxt='Kết quả: '+okTarget+' / '+gradable+' câu đúng  ·  Điểm: '+pointStr+' / 10';
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=finalTxt;return}
+  const setBoth=txt=>{
+    const cur=$('score');if(cur)cur.textContent=txt;
+    const cl=document.querySelector('[data-score-clone="1"]');if(cl)cl.textContent=txt;
+  };
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){setBoth(finalTxt);return}
   const ptTarget=okTarget/gradable*10;
-  const dur=880,delay=160,t0=performance.now()+delay;
+  const dur=860,delay=140,t0=performance.now()+delay;
   function tick(now){
     const cur=$('score');
     if(!cur||cur!==el)return;
-    if(now<t0){cur.textContent='Kết quả: 0 / '+gradable+' câu đúng  ·  Điểm: 0 / 10';requestAnimationFrame(tick);return}
+    if(now<t0){setBoth('Kết quả: 0 / '+gradable+' câu đúng  ·  Điểm: 0 / 10');requestAnimationFrame(tick);return}
     const p=Math.min(1,(now-t0)/dur);
-    if(p>=1){cur.textContent=finalTxt;return}
+    if(p>=1){setBoth(finalTxt);return}
     const ease=1-Math.pow(1-p,3);
     const curOk=Math.round(okTarget*ease);
     const curPt=(ptTarget*ease).toFixed(2).replace(/\.?0+$/,'')||'0';
-    cur.textContent='Kết quả: '+curOk+' / '+gradable+' câu đúng  ·  Điểm: '+curPt+' / 10';
+    setBoth('Kết quả: '+curOk+' / '+gradable+' câu đúng  ·  Điểm: '+curPt+' / 10');
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 }
 
+function captureViewportPlane(container,vh){
+  const plane=document.createElement('div');
+  plane.className='slide3d-plane';
+  [...container.children].forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.bottom>-140&&r.top<vh+140&&r.width>0&&r.height>0){
+      const cl=el.cloneNode(true);
+      if(cl.id==='score')cl.setAttribute('data-score-clone','1');
+      const scChild=cl.querySelector&&cl.querySelector('#score');
+      if(scChild)scChild.setAttribute('data-score-clone','1');
+      if(cl.id)cl.removeAttribute('id');
+      cl.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+      cl.style.cssText+=';position:absolute!important;margin:0!important;box-sizing:border-box!important;left:'+r.left+'px!important;top:'+r.top+'px!important;width:'+r.width+'px!important;height:'+r.height+'px!important;animation:none!important;transition:none!important;';
+      plane.appendChild(cl);
+    }
+  });
+  return plane;
+}
+
 function run3dCarouselTransition(dir,applyState,afterRender){
-  const o=$('out'),mn=document.querySelector('main');
+  const o=$('out');
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!o||!mn||reduced||!o.animate){
+  if(!o||reduced||!o.animate){
+    if(o)o.classList.add('no-rise');
     applyState();
     if(afterRender)afterRender();
     if(o)o.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
@@ -2750,63 +2775,53 @@ function run3dCarouselTransition(dir,applyState,afterRender){
   __sliding3d=true;
 
   const vh=window.innerHeight||document.documentElement.clientHeight||800;
-  const stage=document.createElement('div');stage.className='slide3d-overlay';
-  const plane=document.createElement('div');plane.className='slide3d-plane';
-  [...o.children].forEach(el=>{
-    const r=el.getBoundingClientRect();
-    if(r.bottom>-120&&r.top<vh+120&&r.width>0&&r.height>0){
-      const cl=el.cloneNode(true);
-      if(cl.id)cl.removeAttribute('id');
-      cl.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
-      cl.style.cssText+=';position:absolute!important;margin:0!important;left:'+r.left+'px!important;top:'+r.top+'px!important;width:'+r.width+'px!important;height:'+r.height+'px!important;animation:none!important;';
-      plane.appendChild(cl);
-    }
-  });
-  stage.appendChild(plane);
-  document.body.appendChild(stage);
-  document.documentElement.classList.add('sliding-3d-lock');
+  const stage=document.createElement('div');
+  stage.className='slide3d-overlay';
 
+  // 1. Chụp mặt phẳng 3D đang hiển thị trước khi chuyển
+  const outPlane=captureViewportPlane(o,vh);
+  stage.appendChild(outPlane);
+  document.body.appendChild(stage);
+
+  // 2. Tắt vĩnh viễn riseIn trên #out trong phiên làm bài để khi kết thúc trượt KHÔNG bị giật nảy lại 14px
+  o.classList.add('no-rise');
   applyState();
-  o.classList.add('sliding-3d');
 
   const bld=$('builder');
   const targetTop=(bld&&bld.style.display!=='none')?Math.max(0,o.offsetTop-24):0;
   try{window.scrollTo({top:targetTop,left:0,behavior:'instant'})}
   catch(_){document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,targetTop);document.documentElement.style.scrollBehavior=''}
 
-  const originY=Math.round(vh*0.46)+'px';
-  mn.style.perspective='1200px';
-  mn.style.perspectiveOrigin='50% '+originY;
-  o.style.transformOrigin='50% '+originY;
+  // 3. Chụp mặt phẳng 3D đích ở đúng tọa độ tĩnh cuối cùng, giữ #out ẩn yên tại chỗ (không gắn 3D transform lên danh sách 72 câu)
+  const inPlane=captureViewportPlane(o,vh);
+  stage.appendChild(inPlane);
+  o.style.visibility='hidden';
 
   if(afterRender)afterRender();
 
-  plane.animate([
+  // 4. Chuyển động Băng Chuyền 3D đơn điệu mượt (cubic-bezier(0.22,1,0.36,1) giảm tốc êm tới 0, KHÔNG overshoot nảy ngược)
+  outPlane.animate([
     {transform:'translate3d(0%,0,0px) rotateY(0deg)',opacity:1},
-    {transform:'translate3d('+(-48*dir)+'%,0,-170px) rotateY('+(23*dir)+'deg)',opacity:.48,offset:.45},
-    {transform:'translate3d('+(-112*dir)+'%,0,-240px) rotateY('+(28*dir)+'deg)',opacity:0}
-  ],{duration:980,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'forwards'});
+    {transform:'translate3d('+(-50*dir)+'%,0,-165px) rotateY('+(21*dir)+'deg)',opacity:.45,offset:.48},
+    {transform:'translate3d('+(-106*dir)+'%,0,-225px) rotateY('+(26*dir)+'deg)',opacity:0}
+  ],{duration:960,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'forwards'});
 
-  const inAnim=o.animate([
-    {transform:'translate3d('+(110*dir)+'%,0,-210px) rotateY('+(-27*dir)+'deg)',opacity:0},
+  const inAnim=inPlane.animate([
+    {transform:'translate3d('+(105*dir)+'%,0,-205px) rotateY('+(-25*dir)+'deg)',opacity:0},
+    {transform:'translate3d('+(22*dir)+'%,0,-42px) rotateY('+(-6*dir)+'deg)',opacity:1,offset:.46},
     {transform:'translate3d(0%,0,0px) rotateY(0deg)',opacity:1}
-  ],{duration:1040,delay:50,easing:'cubic-bezier(0.18,1.04,0.32,1)',fill:'both'});
+  ],{duration:1020,delay:35,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'both'});
 
-  let cleaned=false;
-  const cleanup=()=>{
-    if(cleaned)return;
-    cleaned=true;
-    try{inAnim.cancel()}catch(_){}
+  let handedOff=false;
+  const handoff=()=>{
+    if(handedOff)return;
+    handedOff=true;
+    o.style.visibility='';
     if(stage.parentNode)stage.remove();
-    o.classList.remove('sliding-3d');
-    mn.style.perspective='';
-    mn.style.perspectiveOrigin='';
-    o.style.transformOrigin='';
-    document.documentElement.classList.remove('sliding-3d-lock');
     __sliding3d=false;
   };
-  inAnim.onfinish=cleanup;
-  setTimeout(cleanup,1160);
+  inAnim.onfinish=handoff;
+  setTimeout(handoff,1120);
 }
 
 function render(){
