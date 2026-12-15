@@ -679,29 +679,94 @@ body:after{
 }
 .q h3{color:#fff}
 .qt{color:#eaf1ff}
-.qtag{background:rgba(0,212,255,.11);border-color:rgba(0,212,255,.30);color:#a6ecff}
+.qtag{background:rgba(14,165,233,.14);border-color:rgba(56,189,248,.34);color:#99ebff}
 .opts .opt,.opt{
+  position:relative;
   background:rgba(255,255,255,.045);border:1px solid rgba(175,205,248,.17);color:#eef4ff;
-  transition:border-color .24s,background .24s,box-shadow .24s,transform .24s;
+  transition:border-color .22s,background .22s,box-shadow .22s,transform .22s,color .22s;
 }
+.opts:not(.done) .opt{padding-right:44px}
 .opts .opt:hover:not(:disabled){
-  background:rgba(0,212,255,.10);border-color:rgba(0,212,255,.55);
-  box-shadow:0 6px 20px rgba(0,212,255,.13);transform:translateY(-1px);
+  background:rgba(14,165,233,.13);border-color:rgba(56,189,248,.60);
+  box-shadow:0 6px 20px rgba(14,165,233,.15);transform:translateY(-1px);
 }
-.opt .ol{color:#2ce0ff;font-weight:750}
-.opts .opt.sel,.opt.sel{
-  background:linear-gradient(135deg,rgba(0,212,255,.20),rgba(123,97,255,.24));
-  border-color:#2ce0ff;outline:0;
-  box-shadow:0 0 0 1px rgba(135,102,255,.65),0 8px 26px rgba(0,212,255,.22),inset 0 1px 0 rgba(255,255,255,.18);
+.opt .ol{color:#38e2ff;font-weight:750;background:transparent;border:0;padding:0}
+
+/* Dấu tích tròn góc phải khi chọn đáp án (giữ nguyên chữ A. B. C. D. thường, không đóng box) */
+.opts:not(.done) .opt.sel:after{
+  content:"✓";position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-size:12.5px;font-weight:900;line-height:1;pointer-events:none;
+  background:#5ceeff;color:#04243a;box-shadow:0 0 10px rgba(92,238,255,.55);
 }
-.opts.done .opt.correct-mark{
+
+/* 1. Tông Xanh Cyan – Lam (Thuần trắc nghiệm 1 đáp án: .q-single / mặc định) */
+.opts .opt.sel,.opt.sel,.q-single .opts .opt.sel{
+  background:linear-gradient(110deg,#0891b2 0%,#0284c7 48%,#2563eb 100%);
+  border-color:#38f2ff;outline:0;color:#fff;font-weight:550;
+  box-shadow:0 0 0 1px rgba(56,242,255,.45),0 10px 26px rgba(14,165,233,.34),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.opts .opt.sel .ol,.opt.sel .ol,.q-single .opts .opt.sel .ol{color:#fff}
+
+/* 2. Tông Tím Violet – Magenta (Câu nhiều đáp án: .q-multi) */
+.card.q.q-multi{
+  background:linear-gradient(145deg,rgba(32,21,64,.45),rgba(15,14,36,.33));
+  border-color:rgba(192,132,252,.28);
+}
+.card.q.q-multi:hover{
+  border-color:rgba(217,70,239,.48);
+  box-shadow:0 20px 48px rgba(24,10,52,.50),0 0 28px rgba(192,132,252,.14),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.q-multi .qtag{background:rgba(168,85,247,.18);border-color:rgba(216,180,254,.38);color:#f2d6ff}
+.q-multi .opt .ol{color:#df9bff}
+.q-multi .opts .opt:hover:not(:disabled){
+  background:rgba(168,85,247,.15);border-color:rgba(217,70,239,.62);
+  box-shadow:0 6px 20px rgba(168,85,247,.16);
+}
+.q-multi .opts .opt.sel{
+  background:linear-gradient(110deg,#7c3aed 0%,#a855f7 52%,#d946ef 100%);
+  border-color:#f0abfc;color:#fff;
+  box-shadow:0 0 0 1px rgba(240,171,252,.45),0 10px 26px rgba(168,85,247,.36),inset 0 1px 0 rgba(255,255,255,.30);
+}
+.q-multi .opts .opt.sel .ol{color:#fff}
+.q-multi .opts:not(.done) .opt.sel:after{
+  background:#f5d0fe;color:#4a044e;box-shadow:0 0 10px rgba(245,208,254,.55);
+}
+
+/* 3. Tông Cam – Vàng Hổ Phách (Câu Đúng / Sai: .q-tf) */
+.card.q.q-tf{
+  background:linear-gradient(145deg,rgba(46,30,18,.44),rgba(22,17,24,.33));
+  border-color:rgba(251,191,36,.28);
+}
+.card.q.q-tf:hover{
+  border-color:rgba(251,191,36,.50);
+  box-shadow:0 20px 48px rgba(36,20,6,.48),0 0 28px rgba(245,158,11,.14),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.q-tf .qtag{background:rgba(245,158,11,.17);border-color:rgba(251,191,36,.38);color:#fde68a}
+.q-tf .opt .ol{color:#fbbf24}
+.q-tf .opts .opt:hover:not(:disabled){
+  background:rgba(245,158,11,.15);border-color:rgba(251,191,36,.62);
+  box-shadow:0 6px 20px rgba(245,158,11,.15);
+}
+.q-tf .opts .opt.sel{
+  background:linear-gradient(110deg,#b45309 0%,#d97706 48%,#ea580c 100%);
+  border-color:#fcd34d;color:#fff;
+  box-shadow:0 0 0 1px rgba(252,211,77,.45),0 10px 26px rgba(234,88,12,.34),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.q-tf .opts .opt.sel .ol{color:#fff}
+.q-tf .opts:not(.done) .opt.sel:after{
+  background:#fde68a;color:#78350f;box-shadow:0 0 10px rgba(253,230,138,.50);
+}
+
+/* Chấm điểm sau khi Nộp bài (Dark mode) */
+.q .opts.done .opt.correct-mark{
   background:linear-gradient(135deg,rgba(0,255,136,.20),rgba(0,195,135,.11));
   border-color:#00eb88;color:#ecfff6;
   box-shadow:0 0 24px rgba(0,255,136,.18),inset 0 1px 0 rgba(255,255,255,.16);
 }
-.opts.done .opt.correct-mark .ol{color:#2dff9e}
+.q .opts.done .opt.correct-mark .ol{color:#2dff9e}
 
-/* Chế độ sáng: nền lớn pastel aurora rõ màu + hộp câu hỏi kính mờ trong suốt nhẹ + chữ đậm sắc nét */
+/* Chế độ sáng: nền lớn pastel aurora rõ màu + hộp câu hỏi kính mờ trong suốt nhẹ + 3 tông màu rõ nét */
 html[data-theme="light"]{background-color:#c4dcff}
 html[data-theme="light"] body{background:transparent!important;color:#0f1d36}
 html[data-theme="light"] body:before{
@@ -754,7 +819,7 @@ html[data-theme="light"] .submit-wrap{
 }
 html[data-theme="light"] .q h3{color:#0c1930}
 html[data-theme="light"] .qt{color:#10203a}
-html[data-theme="light"] .qtag,html[data-theme="light"] .chip{
+html[data-theme="light"] .chip{
   background:rgba(79,70,229,.13);border-color:rgba(79,70,229,.28);color:#2e2a85;
 }
 html[data-theme="light"] .qctx{color:#243858;background:rgba(255,255,255,.45)}
@@ -762,25 +827,78 @@ html[data-theme="light"] .opts .opt,html[data-theme="light"] .opt{
   background:rgba(255,255,255,.46);border:1px solid rgba(255,255,255,.82);color:#0f1e38;
   box-shadow:0 2px 10px rgba(37,70,145,.05);
 }
+
+/* Light mode — 1. Thuần trắc nghiệm 1 đáp án (.q-single) */
+html[data-theme="light"] .qtag,html[data-theme="light"] .q-single .qtag{
+  background:rgba(37,99,235,.12);border-color:rgba(37,99,235,.28);color:#1d4ed8;
+}
+html[data-theme="light"] .opt .ol,html[data-theme="light"] .q-single .opt .ol{color:#2563eb;font-weight:750}
 html[data-theme="light"] .opts .opt:hover:not(:disabled){
-  background:rgba(255,255,255,.72);border-color:#6366f1;color:#091326;
+  background:rgba(255,255,255,.76);border-color:#3b82f6;color:#091326;
 }
-html[data-theme="light"] .opt .ol{color:#4338ca;font-weight:750}
-html[data-theme="light"] .opts .opt.sel,html[data-theme="light"] .opt.sel{
-  background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(99,102,241,.26));
-  border-color:#4f46e5;outline:0;color:#091326;
-  box-shadow:0 0 0 1.5px rgba(6,182,212,.52),0 8px 22px rgba(79,70,229,.20),inset 0 1px 0 rgba(255,255,255,.85);
+html[data-theme="light"] .opts .opt.sel,html[data-theme="light"] .opt.sel,html[data-theme="light"] .q-single .opts .opt.sel{
+  background:linear-gradient(110deg,#2563eb 0%,#0284c7 55%,#06b6d4 100%);
+  border-color:#0284c7;outline:0;color:#fff;font-weight:550;
+  box-shadow:0 8px 24px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.38);
 }
-html[data-theme="light"] .opts.done .opt{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);color:#1d2e4a}
-html[data-theme="light"] .opts.done .opt.correct-mark{
+html[data-theme="light"] .opts .opt.sel .ol,html[data-theme="light"] .opt.sel .ol,html[data-theme="light"] .q-single .opts .opt.sel .ol{color:#fff}
+html[data-theme="light"] .opts:not(.done) .opt.sel:after{
+  background:#fff;color:#0284c7;box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+/* Light mode — 2. Câu nhiều đáp án (.q-multi) */
+html[data-theme="light"] .card.q.q-multi{border-color:rgba(233,213,255,.92)}
+html[data-theme="light"] .q-multi .qtag{
+  background:rgba(147,51,234,.13);border-color:rgba(147,51,234,.30);color:#6b21a8;
+}
+html[data-theme="light"] .q-multi .opt .ol{color:#7c3aed}
+html[data-theme="light"] .q-multi .opts .opt:hover:not(:disabled){
+  background:rgba(255,255,255,.76);border-color:#a855f7;color:#1f1038;
+}
+html[data-theme="light"] .q-multi .opts .opt.sel{
+  background:linear-gradient(110deg,#7c3aed 0%,#9333ea 52%,#c026d3 100%);
+  border-color:#9333ea;color:#fff;
+  box-shadow:0 8px 24px rgba(147,51,234,.32),inset 0 1px 0 rgba(255,255,255,.38);
+}
+html[data-theme="light"] .q-multi .opts .opt.sel .ol{color:#fff}
+html[data-theme="light"] .q-multi .opts:not(.done) .opt.sel:after{
+  background:#fff;color:#9333ea;box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+/* Light mode — 3. Câu Đúng / Sai (.q-tf) */
+html[data-theme="light"] .card.q.q-tf{border-color:rgba(254,240,199,.95)}
+html[data-theme="light"] .q-tf .qtag{
+  background:rgba(234,88,12,.13);border-color:rgba(234,88,12,.30);color:#9a3412;
+}
+html[data-theme="light"] .q-tf .opt .ol{color:#d97706}
+html[data-theme="light"] .q-tf .opts .opt:hover:not(:disabled){
+  background:rgba(255,255,255,.76);border-color:#f59e0b;color:#2b1505;
+}
+html[data-theme="light"] .q-tf .opts .opt.sel{
+  background:linear-gradient(110deg,#ea580c 0%,#f97316 52%,#f59e0b 100%);
+  border-color:#ea580c;color:#fff;
+  box-shadow:0 8px 24px rgba(234,88,12,.30),inset 0 1px 0 rgba(255,255,255,.38);
+}
+html[data-theme="light"] .q-tf .opts .opt.sel .ol{color:#fff}
+html[data-theme="light"] .q-tf .opts:not(.done) .opt.sel:after{
+  background:#fff;color:#ea580c;box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+/* Chấm điểm sau khi Nộp bài (Light mode) */
+html[data-theme="light"] .q .opts.done .opt{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);color:#1d2e4a}
+html[data-theme="light"] .q .opts.done .opt.correct-mark{
   background:linear-gradient(135deg,rgba(16,185,129,.28),rgba(52,211,153,.18));
   border-color:#059669;color:#05281c;
   box-shadow:0 4px 16px rgba(16,185,129,.16),inset 0 1px 0 rgba(255,255,255,.78);
 }
-html[data-theme="light"] .opts.done .opt.correct-mark .ol{color:#047857}
+html[data-theme="light"] .q .opts.done .opt.correct-mark .ol{color:#047857}
 html[data-theme="light"] .rb{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.82);color:#162641}
 html[data-theme="light"] .qexp{background:rgba(238,242,255,.68);border-color:rgba(129,140,248,.42);color:#1e2c54}
 html[data-theme="light"] .fbtn{background:rgba(255,255,255,.52);border-color:rgba(255,255,255,.82);color:#172742}
+@media(max-width:600px){
+  .opts:not(.done) .opt{padding-right:38px}
+  .opts:not(.done) .opt.sel:after{right:10px;width:20px;height:20px;font-size:11.5px}
+}
 @media(prefers-reduced-motion:reduce){.q,.opt{transition:none!important}.opts .opt:hover:not(:disabled){transform:none}}
 </style>
 </head>
@@ -2727,7 +2845,7 @@ function render(){
       o.appendChild(bn);
     }
 
-    const c=document.createElement('div');c.className='card q';
+    const c=document.createElement('div');c.className='card q '+(q.isTf?'q-tf':q.isMulti?'q-multi':'q-single');
 
     // Hiển thị đoạn tư liệu (cả chữ lẫn hình ảnh)
     const hasPassageContent = Boolean(q.passage || q.passageImage || q.passageMissingRef);
@@ -2791,6 +2909,8 @@ function render(){
     }
     if(q.isMulti){
       const mTag=document.createElement('span');mTag.className='qtag';mTag.textContent='Chọn nhiều đáp án';h.append(mTag);
+    }else if(q.isTf){
+      const tfTag=document.createElement('span');tfTag.className='qtag';tfTag.textContent='Đúng / Sai';h.append(tfTag);
     }
     if(checked){
       const stTag=document.createElement('span');stTag.className='qtag';
