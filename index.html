@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -2011,15 +2012,28 @@ $('mk').onclick=()=>{
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function prepareLessonQuestions(lesson){
-  let mcqList = lesson.questions.filter(q => !q.isTf).map(q => ({...q, options: [...q.options], pick: -1}));
-  let tfList  = lesson.questions.filter(q => q.isTf).map(q => ({...q, options: [...q.options], pick: -1}));
+  let mcqList = lesson.questions.filter(q => !q.isTf).map(q => ({
+    ...q,
+    options: [...q.options],
+    answers: Array.isArray(q.answers) ? [...q.answers] : undefined,
+    pick: -1,
+    picks: []
+  }));
+  let tfList  = lesson.questions.filter(q => q.isTf).map(q => ({...q, options: [...q.options], pick: -1, picks: []}));
 
   if ($('sho') && $('sho').checked) {
     mcqList.forEach(q => {
-      if (q.options.some(t => /tất cả|cả .* đều|all of the above|none of the above/i.test(t))) return;
-      const m = shuf(q.options.map((t, i) => ({ t, c: i === q.answer })));
-      q.options = m.map(x => x.t);
-      q.answer = q.answer < 0 ? -1 : m.findIndex(x => x.c);
+      if (q.options.some(t => /tất cả|cả .* đều|cả 3 đáp án|all of the above|none of the above/i.test(t))) return;
+      if (q.isMulti && Array.isArray(q.answers)) {
+        const ansSet = new Set(q.answers);
+        const m = shuf(q.options.map((t, i) => ({ t, c: ansSet.has(i) })));
+        q.options = m.map(x => x.t);
+        q.answers = m.map((x, idx) => x.c ? idx : -1).filter(idx => idx >= 0);
+      } else {
+        const m = shuf(q.options.map((t, i) => ({ t, c: i === q.answer })));
+        q.options = m.map(x => x.t);
+        q.answer = q.answer < 0 ? -1 : m.findIndex(x => x.c);
+      }
     });
   }
 
@@ -2207,11 +2221,19 @@ function showLessonHub(){
       requestAnimationFrame(()=> $('out').scrollIntoView({behavior:'smooth',block:'start'}));
     };
     allRow.appendChild(allBtn);
-    hub.appendChild(allRow);
+    const optRow=document.createElement('div');optRow.className='row';optRow.style.marginTop='12px';
+    const lblQ=document.createElement('label');lblQ.className='f';
+    const cbQ=document.createElement('input');cbQ.type='checkbox';cbQ.checked=Boolean($('shq')&&$('shq').checked);
+    cbQ.onchange=()=>{if($('shq'))$('shq').checked=cbQ.checked};
+    lblQ.append(cbQ,' Xáo câu hỏi');
+    const lblO=document.createElement('label');lblO.className='f';
+    const cbO=document.createElement('input');cbO.type='checkbox';cbO.checked=Boolean($('sho')&&$('sho').checked);
+    cbO.onchange=()=>{if($('sho'))$('sho').checked=cbO.checked};
+    lblO.append(cbO,' Xáo đáp án A, B, C, D');
+    optRow.append(lblQ,lblO);
+    hub.append(allRow,optRow);
     o.appendChild(hub);
   }
-
-  showIntro(lessons.length>1);
 }
 
 function showIntro(appendMode=false){
@@ -2304,7 +2326,50 @@ async function loadShared(){
 loadShared();
 window.addEventListener('hashchange',()=>location.reload());
 
+const BUILTIN_TINHOC_LESSONS = [{"title": "Bài 1: Tìm hiểu cảnh báo và rủi ro về AI", "code": "AI01", "questions": [{"num": 1, "q": "Deepfake là gì?", "options": ["Công nghệ tạo ra các chương trình máy tính thông minh", "Công nghệ AI tạo ra video, hình ảnh, hoặc âm thanh giả mạo", "Phần mềm phát hiện virus máy tính", "Công cụ phân tích dữ liệu lớn"], "answer": 1}, {"num": 2, "q": "Một trong những rủi ro lớn nhất của deepfake là gì?", "options": ["Tạo ra các trò chơi điện tử chất lượng cao", "Giúp phân tích dữ liệu nhanh hơn", "Lan truyền thông tin sai lệch và thao túng dư luận", "Cải thiện chất lượng âm thanh"], "answer": 2}, {"num": 3, "q": "AI có thể gây ra mất việc làm do:", "options": ["Tạo ra nhiều công việc mới", "Khả năng tự động hóa nhiều công việc lặp đi lặp lại", "Làm tăng lương cho nhân viên", "Giảm số giờ làm việc hàng tuần"], "answer": 1}, {"num": 4, "q": "Deepfake có thể ảnh hưởng đến sự tin tưởng của công chúng bằng cách nào?", "options": ["Tạo ra các bộ phim chất lượng cao", "Làm mất niềm tin vào tính xác thực của hình ảnh và video kỹ thuật số", "Cải thiện chất lượng hình ảnh", "Giúp tạo ra các bản tin đáng tin cậy hơn"], "answer": 1}, {"num": 5, "q": "Làm thế nào deepfake có thể được sử dụng cho mục đích xấu?", "options": ["Để tạo ra các bài giảng trực tuyến", "Để tống tiền hoặc đe dọa cá nhân", "Để nâng cao chất lượng video gia đình", "Để thiết kế đồ họa cho phim hoạt hình"], "answer": 1}, {"num": 6, "q": "Một rủi ro của việc sử dụng AI trong quản lý dữ liệu cá nhân là gì?", "options": ["Xâm phạm quyền riêng tư và bảo mật thông tin", "Cải thiện trải nghiệm người dùng", "Tăng tốc độ xử lý thông tin", "Giảm chi phí lưu trữ dữ liệu"], "answer": 0}, {"num": 7, "q": "AI có thể gây ra thiên vị trong quyết định như thế nào?", "options": ["Bằng cách tạo ra các trò chơi công bằng", "Học từ dữ liệu chứa các thiên vị xã hội", "Cung cấp các khóa học miễn phí", "Giúp giảm sai sót trong tính toán"], "answer": 1}, {"num": 8, "q": "Một trong những biện pháp đối phó với deepfake là gì?", "options": ["Tăng cường sử dụng AI trong mọi lĩnh vực", "Phát triển công nghệ phát hiện deepfake", "Sử dụng deepfake cho mục đích giải trí", "Giảm sự giám sát của chính phủ"], "answer": 1}, {"num": 9, "q": "Deepfake có thể làm phức tạp quá trình điều tra và xét xử trong pháp luật bằng cách nào?", "options": ["Tạo ra các chứng cứ giả mạo", "Giúp cải thiện chất lượng video giám sát", "Tăng cường an ninh mạng", "Giảm chi phí xử lý thông tin"], "answer": 0}, {"num": 10, "q": "Một trong những tác hại của sự phụ thuộc quá mức vào AI là gì?", "options": ["Tăng khả năng tư duy sáng tạo", "Tạo ra môi trường làm việc thân thiện", "Cải thiện sức khỏe tinh thần", "Làm giảm khả năng tư duy và giải quyết vấn đề của con người"], "answer": 3}]}, {"title": "Bài 2: Trí tuệ nhân tạo - AI mạnh và AI yếu", "code": "AI02", "questions": [{"num": 1, "q": "AI mạnh (AGI) là gì?", "options": ["Một hệ thống AI được thiết kế để thực hiện một nhiệm vụ cụ thể.", "Một loại trí tuệ nhân tạo có khả năng thực hiện mọi tác vụ trí tuệ mà con người có thể làm.", "Hệ thống AI chỉ có thể giải quyết vấn đề trong lĩnh vực toán học.", "Một hệ thống AI không có khả năng học hỏi từ kinh nghiệm mới."], "answer": 1}, {"num": 2, "q": "Đặc điểm chính của AI yếu (ANI) là gì?", "options": ["Có khả năng tự học hỏi và thích nghi với các tình huống mới.", "Giới hạn trong việc thực hiện một nhiệm vụ hoặc một nhóm nhiệm vụ hẹp.", "Có khả năng tư duy và hiểu biết rộng khắp các lĩnh vực.", "Có thể giải quyết bất kỳ vấn đề nào, kể cả những vấn đề chưa từng gặp trước đây."], "answer": 1}, {"num": 3, "q": "Ví dụ nào sau đây là AI yếu?", "options": ["Một hệ thống có thể tự suy nghĩ và sáng tạo trong nhiều lĩnh vực khác nhau.", "Một trợ lý ảo như Siri hoặc Alexa.", "Một máy tính có khả năng suy nghĩ và lý luận như con người.", "Một hệ thống có khả năng nhận thức và hiểu biết giống con người."], "answer": 1}, {"num": 4, "q": "AI mạnh khác với AI yếu như thế nào?", "options": ["AI mạnh có khả năng thực hiện nhiều tác vụ trí tuệ khác nhau, trong khi AI yếu chỉ thực hiện được một nhiệm vụ cụ thể.", "AI yếu có khả năng học hỏi từ kinh nghiệm, trong khi AI mạnh không thể làm điều này.", "AI mạnh được thiết kế để thực hiện một nhiệm vụ duy nhất, còn AI yếu có khả năng giải quyết nhiều vấn đề khác nhau.", "AI mạnh và AI yếu không có bất kỳ điểm khác biệt nào."], "answer": 0}, {"num": 5, "q": "Nếu máy tính vượt qua Turing Test, điều này có nghĩa là gì?", "options": ["Máy tính có trí tuệ giống con người", "Máy tính có thể hiểu và suy nghĩ như con người", "Máy tính có thể đánh lừa con người nghĩ rằng nó là con người", "Máy tính có khả năng tự lập trình"], "answer": 2}]}, {"title": "Bài 3: Tìm hiểu AI", "code": "AI03", "questions": [{"num": 1, "q": "Deepfake là gì?", "options": ["Công nghệ AI tạo ra video, hình ảnh, hoặc âm thanh giả mạo", "Phần mềm phát hiện virus máy tính", "Công cụ phân tích dữ liệu lớn", "Công nghệ tạo ra các chương trình máy tính thông minh"], "answer": 0}, {"num": 2, "q": "Ví dụ nào sau đây là AI yếu?", "options": ["Một hệ thống có thể tự suy nghĩ và sáng tạo trong nhiều lĩnh vực khác nhau.", "Một trợ lý ảo như Siri hoặc Alexa.", "Một máy tính có khả năng suy nghĩ và lý luận như con người.", "Một hệ thống có khả năng nhận thức và hiểu biết giống con người."], "answer": 1}, {"num": 3, "q": "AI mạnh khác với AI yếu như thế nào?", "options": ["AI yếu có khả năng học hỏi từ kinh nghiệm, trong khi AI mạnh không thể làm điều này.", "AI mạnh được thiết kế để thực hiện một nhiệm vụ duy nhất, còn AI yếu có khả năng giải quyết nhiều vấn đề khác nhau.", "AI mạnh có khả năng thực hiện nhiều tác vụ trí tuệ khác nhau, trong khi AI yếu chỉ thực hiện được một nhiệm vụ cụ thể.", "AI mạnh và AI yếu không có bất kỳ điểm khác biệt nào."], "answer": 2}, {"num": 4, "q": "Khả năng suy luận của AI cho phép hệ thống AI làm gì?", "options": ["Tự động sửa chữa phần cứng của chính nó", "Tạo ra hình ảnh và video giả mạo", "Kết nối với internet nhanh hơn", "Đưa ra quyết định dựa trên dữ liệu và thông tin đã thu thập"], "answer": 3}, {"num": 5, "q": "Một trong những rủi ro lớn nhất của deepfake là gì?", "options": ["Tạo ra các trò chơi điện tử chất lượng cao", "Giúp phân tích dữ liệu nhanh hơn", "Lan truyền thông tin sai lệch và thao túng dư luận", "Cải thiện chất lượng âm thanh"], "answer": 2}, {"num": 6, "q": "Deepfake có thể làm phức tạp quá trình điều tra và xét xử trong pháp luật bằng cách nào?", "options": ["Tạo ra các chứng cứ giả mạo", "Giúp cải thiện chất lượng video giám sát", "Tăng cường an ninh mạng", "Giảm chi phí xử lý thông tin"], "answer": 0}, {"num": 7, "q": "Một trong những tác hại của sự phụ thuộc quá mức vào AI là gì?", "options": ["Tăng khả năng tư duy sáng tạo", "Tạo ra môi trường làm việc thân thiện", "Cải thiện sức khỏe tinh thần", "Làm giảm khả năng tư duy và giải quyết vấn đề của con người"], "answer": 3}, {"num": 8, "q": "Thành tựu lớn nhất của AlphaGo là gì?", "options": ["Đánh bại kỳ thủ cờ vua hàng đầu thế giới", "Đánh bại kỳ thủ cờ vây chuyên nghiệp Lee Sedol với tỷ số 4-1", "Giành giải thưởng AI trong cuộc thi robot", "Tự học cách đánh cờ vây từ các trận đấu của kỳ thủ nghiệp dư"], "answer": 1}, {"num": 9, "q": "Cảm biến trong AI Robotics có vai trò gì?", "options": ["Giúp robot thu thập thông tin từ môi trường xung quanh", "Cung cấp năng lượng cho robot", "Điều khiển tốc độ của robot", "Bảo vệ robot khỏi va chạm"], "answer": 0}, {"num": 10, "q": "Một trong những ứng dụng phổ biến của AI Robotics là gì?", "options": ["Vẽ tranh nghệ thuật", "Phát triển trò chơi điện tử", "Tự động hóa dây chuyền sản xuất trong nhà máy", "Tạo ra các bộ phim hoạt hình"], "answer": 2}, {"num": 11, "q": "AI giúp tạo ra các trợ lý ảo, các chatbot nào sau đây?", "options": ["Cortana", "Bixby", "Siri", "Google Assistant", "Facebook", "Yahoo Mes", "BlenderBot", "ChatGPT", "Meena", "Firefox"], "isMulti": true, "answers": [0, 1, 2, 3, 6, 7, 8]}, {"num": 12, "q": "AI có thể bị lợi dụng để thực hiện các cuộc tấn công mạng bằng cách nào?", "options": ["Dự đoán xu hướng công nghệ và theo dõi chúng", "Sử dụng các thuật toán tự học để phát triển các phần mềm độc hại thông minh", "Tối ưu hóa mạng lưới giao thông", "Cải thiện hiệu suất máy chủ làm cho nó yếu đi"], "answer": 1}, {"num": 13, "q": "Một rủi ro an ninh từ AI trong việc sử dụng hệ thống nhận diện khuôn mặt là gì?", "options": ["Tăng tốc độ phân tích hình ảnh", "Xâm phạm quyền riêng tư và thu thập dữ liệu cá nhân mà không có sự đồng ý", "Nâng cao độ chính xác trong giám sát an ninh", "Cải thiện khả năng xử lý hình ảnh"], "answer": 1}, {"num": 14, "q": "MYCIN là hệ thống AI phát triển trong lĩnh vực:", "options": ["Tự động hóa", "Giáo dục", "Y tế", "Sản xuất"], "answer": 2}, {"num": 15, "q": "Một số lĩnh vực nghiên cứu phát triển AI:", "options": ["Học sâu", "Học máy", "Xử lý ngôn ngữ tự nhiên", "Thiết kế máy tính", "Thị giác máy tính", "AI tạo sinh"], "isMulti": true, "answers": [0, 1, 2, 4, 5]}, {"num": 16, "q": "Người máy Xoxe có các đặc điểm nào sau đây?", "options": ["Dự đoán được điều người đối thoại muốn nói", "Giao tiếp được 120 ngôn ngữ", "Dự đoán được độ tuổi", "Phát hiện cảm xúc lo lắng của người đối thoại"], "isMulti": true, "answers": [1, 3], "explanation": "Robot Xoxe (hãng AILife) nổi bật với khả năng giao tiếp 120 ngôn ngữ và phát hiện cảm xúc lo lắng của người đối thoại."}, {"num": 17, "q": "Những điều nào sau đây nói về Deep Blue?", "options": ["Hệ thống siêu máy tính", "Được hãng IBM phát triển", "Đánh bại nhà vô địch cờ vua Garry Kasparov", "Là một thành tựu của trí tuệ nhân tạo", "Đánh bại nhà vô địch cờ vây Lee Sedol"], "isMulti": true, "answers": [0, 1, 2, 3]}, {"num": 18, "q": "AlphaGo là một hệ thống AI được phát triển bởi công ty nào?", "options": ["Microsoft", "Google DeepMind", "IBM", "Facebook AI Research"], "answer": 1}, {"num": 19, "q": "Ai là người đề xuất ra Turing Test?", "options": ["Isaac Newton", "Alan Turing", "Albert Einstein", "Charles Babbage"], "answer": 1}, {"num": 20, "q": "2 thành phần quan trọng của một hệ thống AI là:", "options": ["Deep learning", "Machine learning", "GPS learning", "Strong AI", "ANI"], "isMulti": true, "answers": [0, 1]}]}, {"title": "Bài 4: Đường truyền hữu tuyến và vô tuyến", "code": "NET01", "questions": [{"num": 1, "q": "Đường truyền nào sau đây thuộc loại hữu tuyến?", "options": ["Sóng vô tuyến", "Cáp quang", "Sóng hồng ngoại", "Bluetooth"], "answer": 1}, {"num": 2, "q": "Đường truyền vô tuyến không cần yếu tố nào sau đây?", "options": ["Môi trường truyền vật lý", "Ăng-ten phát và thu", "Sóng điện từ", "Không khí"], "answer": 0}, {"num": 3, "q": "Cáp nào truyền dữ liệu bằng tín hiệu điện?", "options": ["Cáp quang", "Cáp xoắn đôi", "Cáp HDMI", "Sóng vi ba"], "answer": 1}, {"num": 4, "q": "Cáp nào truyền tín hiệu bằng ánh sáng?", "options": ["Cáp đồng trục", "Cáp xoắn đôi", "Cáp quang", "Cáp điện"], "answer": 2}, {"num": 5, "q": "Cấu tạo của cáp xoắn đôi gồm:", "options": ["Một lõi đồng duy nhất", "Hai dây dẫn xoắn vào nhau", "Nhiều sợi quang nhỏ", "Một dây dẫn bọc kim loại"], "answer": 1}, {"num": 6, "q": "Cáp nào sau đây có khả năng chống nhiễu tốt nhất?", "options": ["Cáp đồng trục", "Cáp xoắn đôi", "Cáp quang", "Cáp điện thoại"], "answer": 2}, {"num": 7, "q": "Cáp đồng trục có cấu tạo gồm:", "options": ["Hai dây đồng song song", "Một lõi đồng, lớp cách điện, lớp kim loại và vỏ ngoài", "Một lõi quang trong suốt", "Hai dây đồng xoắn"], "answer": 1}, {"num": 8, "q": "Ưu điểm chính của đường truyền vô tuyến là gì?", "options": ["Chi phí thấp, không cần dây dẫn", "Truyền xa hơn cáp quang", "Không bị nhiễu sóng", "Không cần năng lượng"], "answer": 0}, {"num": 9, "q": "Cáp quang thường được sử dụng trong trường hợp nào sau đây?", "options": ["Truyền dữ liệu khoảng cách ngắn, tốc độ thấp", "Truyền dữ liệu tốc độ cao, khoảng cách xa", "Truyền tín hiệu âm thanh", "Truyền điện"], "answer": 1}, {"num": 10, "q": "Trong các loại cáp sau, loại nào rẻ nhất và dễ lắp đặt nhất?", "options": ["Cáp quang", "Cáp đồng trục", "Cáp xoắn đôi", "Cáp thép"], "answer": 2}]}, {"title": "Bài 5: Thiết bị mạng (Switch, Router, Modem, Access Point)", "code": "NET02", "questions": [{"num": 1, "q": "Thiết bị nào dùng để kết nối nhiều máy tính trong cùng một mạng LAN?", "options": ["Router", "Switch", "Modem", "Access Point"], "answer": 1}, {"num": 2, "q": "Router có chức năng chính là gì?", "options": ["Truyền tín hiệu không dây", "Phân phối địa chỉ IP và định tuyến dữ liệu giữa các mạng", "Tăng tốc độ mạng LAN", "Chuyển đổi tín hiệu quang học"], "answer": 1}, {"num": 3, "q": "Modem có vai trò gì trong mạng Internet gia đình?", "options": ["Phát Wi-Fi", "Kết nối mạng nội bộ", "Chuyển đổi tín hiệu giữa nhà cung cấp và thiết bị người dùng", "Lưu trữ dữ liệu"], "answer": 2}, {"num": 4, "q": "Access Point thường được dùng để làm gì?", "options": ["Chia sẻ kết nối Internet bằng sóng Wi-Fi", "Định tuyến gói tin", "Lưu trữ dữ liệu", "Cấp IP cho các thiết bị"], "answer": 0}, {"num": 5, "q": "Switch hoạt động ở tầng nào trong mô hình OSI?", "options": ["Tầng vật lý", "Tầng liên kết dữ liệu", "Tầng mạng", "Tầng ứng dụng"], "answer": 1}, {"num": 6, "q": "Router hoạt động ở tầng nào trong mô hình OSI?", "options": ["Tầng vật lý", "Tầng mạng", "Tầng vận chuyển", "Tầng liên kết dữ liệu"], "answer": 1}, {"num": 7, "q": "Modem là viết tắt của cụm từ nào?", "options": ["Modern Device", "Modulator-Demodulator", "Modular Emulator", "Mode Manager"], "answer": 1}, {"num": 8, "q": "Access Point thường được nối với thiết bị nào để có Internet?", "options": ["Ổ cắm điện", "Router hoặc Modem", "Máy in", "Loa"], "answer": 1}, {"num": 9, "q": "Thiết bị nào giúp chia mạng có dây thành nhiều cổng mạng để kết nối nhiều máy tính?", "options": ["Router", "Modem", "Switch", "Access Point"], "answer": 2}, {"num": 10, "q": "Khi bạn dùng Wi-Fi, thiết bị phát Wi-Fi là gì?", "options": ["Router hoặc Access Point", "Modem", "Switch", "Máy chủ"], "answer": 0}, {"num": 11, "q": "Router có thể tích hợp sẵn chức năng gì?", "options": ["Switch", "Modem", "Access Point", "Cả 3 đáp án trên"], "answer": 3}, {"num": 12, "q": "Khi modem bị hỏng, người dùng thường không thể:", "options": ["Truy cập Internet", "In tài liệu", "Lưu file", "Mở phần mềm"], "answer": 0}, {"num": 13, "q": "Access Point giúp mở rộng phạm vi phủ sóng Wi-Fi cho:", "options": ["Toàn bộ khu vực trong mạng LAN", "Một máy tính duy nhất", "Cáp đồng trục", "Cổng USB"], "answer": 0}, {"num": 14, "q": "Switch dùng để truyền dữ liệu dựa trên địa chỉ gì?", "options": ["IP", "MAC", "DNS", "HTTP"], "answer": 1}, {"num": 15, "q": "Router dùng để truyền dữ liệu dựa trên địa chỉ gì?", "options": ["MAC", "IP", "SSID", "Port"], "answer": 1}, {"num": 16, "q": "Modem thường được kết nối trực tiếp với:", "options": ["Router hoặc máy tính", "Switch", "Access Point", "Máy in"], "answer": 0}, {"num": 17, "q": "Access Point còn được gọi là:", "options": ["Bộ chia mạng", "Điểm truy cập", "Bộ định tuyến", "Thiết bị chuyển mạch"], "answer": 1}, {"num": 18, "q": "Khi cần kết nối nhiều mạng lại với nhau, ta cần thiết bị nào?", "options": ["Switch", "Router", "Modem", "Access Point"], "answer": 1}, {"num": 19, "q": "Switch khác Hub ở điểm nào?", "options": ["Switch truyền dữ liệu thông minh, Hub truyền theo quảng bá", "Switch rẻ hơn Hub", "Switch chỉ dùng cho Wi-Fi", "Cả hai giống nhau"], "answer": 0}, {"num": 20, "q": "Trong mạng không dây, thiết bị nào quan trọng nhất để người dùng truy cập Internet?", "options": ["Access Point", "Switch", "Router", "Modem"], "answer": 0, "explanation": "Access Point là thiết bị trực tiếp phát sóng Wi-Fi để các thiết bị không dây kết nối vào mạng."}]}, {"title": "Bài 6: Mạng máy tính - Kết nối tri thức", "code": "NET03", "questions": [{"num": 1, "q": "Khái niệm nào sau đây mô tả đúng nhất về hệ thống máy chủ (server) trong mạng máy tính?", "options": ["Là một hệ thống gồm phần cứng và phần mềm cung cấp các dịch vụ qua mạng theo yêu cầu của các máy khách (client).", "Là thiết bị mạng dùng để kết nối các máy tính qua sóng vô tuyến ngắn dưới 4 cm.", "Là một phần mềm ứng dụng chỉ hoạt động độc lập trên máy tính cá nhân mà không cần kết nối mạng.", "Là tuyến cáp truyền dẫn đường dài nối các mạng cục bộ giữa các quốc gia."], "answer": 0}, {"num": 2, "q": "Tại sao trong các mạng LAN hiện đại, thiết bị chuyển mạch (switch) lại được ưu tiên sử dụng thay thế cho bộ chia (hub)?", "options": ["Switch có giá thành rẻ hơn hub khi so sánh ở cùng số lượng cổng kết nối.", "Switch chỉ thiết lập kênh truyền tạm thời giữa máy gửi và máy nhận, giúp chia nhỏ miền xung đột tín hiệu.", "Hub gửi dữ liệu chính xác đến cổng máy nhận, còn switch phát tín hiệu tới tất cả các cổng còn lại.", "Switch tự động chuyển đổi tín hiệu số thành tín hiệu tương tự trên đường dây điện thoại."], "answer": 1}, {"num": 3, "q": "Thiết bị mạng nào sau đây thực hiện chức năng chính là định tuyến (routing) để chuyển tiếp dữ liệu giữa các mạng LAN khác nhau hoặc nối LAN với Internet?", "options": ["Repeater (Bộ lặp)", "Hub (Bộ chia)", "Router (Bộ định tuyến)", "Cáp mạng UTP"], "answer": 2}, {"num": 4, "q": "Khi chiều dài đường truyền cáp xoắn vượt quá khoảng 100 m, tín hiệu thường bị suy giảm. Giải pháp kỹ thuật nào giúp phục hồi và tiếp tục truyền tín hiệu đi xa hơn?", "options": ["Sử dụng bộ lặp (repeater) để sửa lại và phát lại tín hiệu.", "Lắp đặt thêm thẻ SIM di động vào switch.", "Chuyển toàn bộ máy tính sang mô hình miền (domain).", "Thay thế cáp xoắn bằng cổng giao tiếp Bluetooth."], "answer": 0}, {"num": 5, "q": "Những đặc điểm hoặc thông số kỹ thuật nào sau đây mô tả đúng về điểm truy cập không dây (WAP / Bộ thu phát Wi-Fi)?", "options": ["Có chỉ số giới hạn số lượng người dùng có thể truy cập đồng thời.", "Cho phép các thiết bị đầu cuối kết nối vào mạng LAN thông qua sóng vô tuyến.", "Thường hỗ trợ các dải băng tần làm việc như 2.4 GHz hoặc 5 GHz.", "Thực hiện biến đổi tín hiệu số thành tín hiệu thoại tương tự trên đường dây cáp đồng trục."], "isMulti": true, "answers": [0, 1, 2]}, {"num": 6, "q": "Đặc điểm nào sau đây mô tả đúng về cáp xoắn (Unshielded Twisted Pair - UTP) trong mạng cục bộ?", "options": ["Gồm 4 đôi dây xoắn đôi với nhau, sử dụng giắc cắm RJ45 và có khoảng cách truyền hiệu quả khoảng 100 m.", "Truyền dữ liệu bằng các xung ánh sáng phản xạ toàn phần bên trong lõi thủy tinh.", "Có khoảng cách truyền tối đa lên tới hàng nghìn kilômét mà không bị suy hao tín hiệu.", "Chỉ sử dụng để nối trực tiếp hai trạm phát sóng BTS di động với nhau."], "answer": 0}, {"num": 7, "q": "Ưu điểm nổi bật nào của cáp quang khiến nó được ứng dụng làm đường truyền dữ liệu trục chính quốc gia và kết nối quốc tế?", "options": ["Chi phí chế tạo và thiết bị đầu nối rẻ hơn cáp xoắn đồng rất nhiều.", "Băng thông rất lớn, ít suy hao và không bị ảnh hưởng bởi nhiễu điện từ.", "Truyền dữ liệu dưới dạng các tín hiệu điện xoay chiều công suất lớn.", "Cho phép kết nối trực tiếp với bàn phím và chuột không dây."], "answer": 1}, {"num": 8, "q": "Sự khác biệt chính giữa cáp quang đơn mode (single mode) và cáp quang đa mode (multimode) là gì?", "options": ["Cáp quang đơn mode có đường kính lõi rất nhỏ, cho phép truyền khoảng cách xa hơn cáp đa mode.", "Cáp đa mode chỉ dùng cho mạng vệ tinh, còn cáp đơn mode dùng cho kết nối NFC.", "Cáp đa mode có băng thông thấp hơn cáp xoắn CAT5 rất nhiều.", "Cáp đơn mode truyền tín hiệu điện, còn cáp đa mode truyền tín hiệu ánh sáng."], "answer": 0}, {"num": 9, "q": "Những công nghệ hoặc loại hình mạng nào sau đây thuộc nhóm đường truyền không dây diện rộng/di động?", "options": ["Mạng thông tin vệ tinh (như hệ thống vệ tinh Starlink).", "Công nghệ giao tiếp trường gần NFC.", "Chuẩn kết nối Bluetooth giữa các thiết bị cá nhân.", "Mạng di động toàn cầu GSM (3G, 4G, 5G)."], "isMulti": true, "answers": [0, 3]}, {"num": 10, "q": "Công nghệ giao tiếp không dây nào thích hợp nhất để kết nối các thiết bị cá nhân ở khoảng cách ngắn (bán kính khoảng 10 m) như loa, tai nghe hoặc bàn phím với máy tính?", "options": ["Trạm phát sóng di động BTS", "Đường truyền cáp đồng trục 10BASE5", "Bluetooth", "Cáp quang single mode"], "answer": 2}, {"num": 11, "q": "Trong các chuẩn mạng Wi-Fi (IEEE 802.11), chuẩn nào sau đây có tốc độ truyền dữ liệu lý thuyết theo SGK đạt tới 1.3 Gb/s ở băng tần phổ thông?", "options": ["Chuẩn 802.11b", "Chuẩn 802.11g", "Chuẩn 802.11ac", "Chuẩn 802.11n"], "answer": 2}, {"num": 12, "q": "Trình tự đúng của các bước trong quy trình thiết kế mạng máy tính là gì?", "options": ["1. Thiết kế logic → 2. Khảo sát nhu cầu → 3. Chọn hệ điều hành → 4. Thiết kế kỹ thuật.", "1. Lựa chọn hệ điều hành mạng → 2. Thiết kế kỹ thuật → 3. Thiết kế logic → 4. Khảo sát hiện trạng.", "1. Khảo sát và phân tích hiện trạng, nhu cầu → 2. Thiết kế logic → 3. Thiết kế kỹ thuật (vật lý) → 4. Lựa chọn hệ điều hành mạng.", "1. Mua sắm thiết bị → 2. Kéo cáp → 3. Khảo sát nhu cầu → 4. Thiết kế logic."], "answer": 2}, {"num": 13, "q": "Trong bước thiết kế logic, mô hình làm việc nhóm (workgroup) khác biệt căn bản với mô hình miền (domain) ở điểm nào?", "options": ["Mô hình workgroup không có máy chủ điều khiển trung tâm, người dùng tự quản lý tài khoản trên từng máy; còn mô hình domain được quản lý tập trung bởi máy chủ quản lý miền (Domain Controller).", "Workgroup cho phép chia sẻ tài nguyên còn Domain cấm hoàn toàn việc chia sẻ tệp tin.", "Domain bắt buộc tất cả người dùng phải trả phí theo dung lượng lưu trữ Internet."], "answer": 0, "explanation": "Đề gốc bị cắt ở cuối lựa chọn C và thiếu lựa chọn D; đáp án A vẫn là điểm khác biệt căn bản giữa workgroup và domain."}]}];
+if(!location.hash.includes('e=')){
+  lessons = BUILTIN_TINHOC_LESSONS.map(l => ({
+    title: l.title,
+    code: l.code,
+    questions: l.questions.map(q => ({
+      num: q.num,
+      localNum: q.num,
+      isTf: false,
+      isMulti: Boolean(q.isMulti),
+      context: '',
+      passage: '',
+      passageImage: '',
+      passageMissingRef: '',
+      passageGroupId: '',
+      qImage: '',
+      explanation: q.explanation || '',
+      q: q.q,
+      options: [...q.options],
+      answer: Number.isInteger(q.answer) ? q.answer : -1,
+      answers: Array.isArray(q.answers) ? [...q.answers] : undefined,
+      pick: -1,
+      picks: []
+    }))
+  }));
+  activeLessonIdx = 0;
+  checked = false;
+  reviewFilter = 'all';
+  if($('builder')) $('builder').style.display = 'none';
+  if($('nm')) $('nm').value = 'Ôn thi Tin học 12 (AI & Mạng máy tính)';
+  document.title = 'Ôn thi Tin học 12 (AI & Mạng máy tính)';
+  showLessonHub();
+}
+
+
 function getQuestionStatus(q){
+  if(q.isMulti&&Array.isArray(q.answers)){
+    if(!q.answers.length)return 'ungraded';
+    const picks=Array.isArray(q.picks)?q.picks:[];
+    if(!picks.length)return 'skip';
+    const a=[...q.answers].sort((x,y)=>x-y);
+    const p=[...picks].sort((x,y)=>x-y);
+    return a.length===p.length&&a.every((v,i)=>v===p[i])?'correct':'wrong';
+  }
   if(q.answer<0)return 'ungraded';
   if(q.pick<0)return 'skip';
   return q.pick===q.answer?'correct':'wrong';
@@ -2365,7 +2430,7 @@ function render(){
   }
 
   if(checked){
-    const gradable=qs.filter(q=>q.answer>=0).length;
+    const gradable=qs.filter(q=>q.isMulti?(Array.isArray(q.answers)&&q.answers.length>0):q.answer>=0).length;
     const ok=qs.filter(q=>getQuestionStatus(q)==='correct').length;
     const wrong=qs.filter(q=>getQuestionStatus(q)==='wrong').length;
     const skip=qs.filter(q=>getQuestionStatus(q)==='skip').length;
@@ -2418,7 +2483,7 @@ function render(){
         const wrongQuestions=qs.filter(q=>getQuestionStatus(q)==='wrong');
         if(!wrongQuestions.length)return;
         attempt();
-        qs=wrongQuestions.map(q=>({...q,options:[...q.options],pick:-1}));
+        qs=wrongQuestions.map(q=>({...q,options:[...q.options],answers:Array.isArray(q.answers)?[...q.answers]:undefined,pick:-1,picks:[]}));
         if($('shq')&&$('shq').checked)shuf(qs);
         qs.forEach((q,idx)=>q.localNum=idx+1);
         wrongOnlyMode=true;
@@ -2437,8 +2502,7 @@ function render(){
       checked=false;
       reviewFilter='all';
       wrongOnlyMode=false;
-      if(lessons.length>1)showLessonHub();
-      else showIntro();
+      showLessonHub();
       $('out').scrollIntoView({behavior:'smooth',block:'start'});
     };
     row.appendChild(bBack);
@@ -2548,6 +2612,9 @@ function render(){
     if($('shq')&&$('shq').checked&&q.num){
       const origTag=document.createElement('span');origTag.className='qtag';origTag.textContent='Gốc: Câu '+q.num;h.append(origTag);
     }
+    if(q.isMulti){
+      const mTag=document.createElement('span');mTag.className='qtag';mTag.textContent='Chọn nhiều đáp án';h.append(mTag);
+    }
     if(checked){
       const stTag=document.createElement('span');stTag.className='qtag';
       const status=getQuestionStatus(q);
@@ -2568,29 +2635,45 @@ function render(){
     q.options.forEach((t,j)=>{
       const b=document.createElement('button'),L=document.createElement('b'),T=document.createElement('span');
       b.className='opt';L.className='ol';L.textContent=String.fromCharCode(65+j)+'.';T.className='ot';T.textContent=t;b.append(L,T);
-      if(!checked&&q.pick===j)b.classList.add('sel');
-      if(checked && q.answer===j)b.classList.add('correct-mark');
+      const isSel=q.isMulti?(Array.isArray(q.picks)&&q.picks.includes(j)):(q.pick===j);
+      const isAns=q.isMulti?(Array.isArray(q.answers)&&q.answers.includes(j)):(q.answer===j);
+      if(!checked&&isSel)b.classList.add('sel');
+      if(checked&&isAns)b.classList.add('correct-mark');
       if(checked)b.disabled=true;
       b.onclick=()=>{
-        q.pick=j;
-        [...g.children].forEach(option=>option.classList.toggle('sel',option===b));
+        if(q.isMulti){
+          if(!Array.isArray(q.picks))q.picks=[];
+          const idx=q.picks.indexOf(j);
+          if(idx>=0)q.picks.splice(idx,1);else q.picks.push(j);
+          b.classList.toggle('sel',q.picks.includes(j));
+        }else{
+          q.pick=j;
+          [...g.children].forEach(option=>option.classList.toggle('sel',option===b));
+        }
       };
       g.appendChild(b);
     });
     c.appendChild(g);
 
     if(checked){
-      const has=q.answer>=0;
-      const ok=has&&q.pick===q.answer,cls=!has?'na':ok?'good':'bad';
+      const has=q.isMulti?(Array.isArray(q.answers)&&q.answers.length>0):(q.answer>=0);
+      const status=getQuestionStatus(q);
+      const ok=status==='correct',cls=!has?'na':ok?'good':'bad';
       const r=document.createElement('div');r.className='res';
       const lab=document.createElement('span');lab.className='rl '+cls;
-      const correctText=has?(String.fromCharCode(65+q.answer)+(q.isTf?'. '+q.options[q.answer]:'')):'';
+      const correctText=has?(q.isMulti?[...q.answers].sort((x,y)=>x-y).map(idx=>String.fromCharCode(65+idx)).join(', '):(String.fromCharCode(65+q.answer)+(q.isTf?'. '+q.options[q.answer]:''))):'';
       lab.textContent=has?'Đáp án đúng: '+correctText:'Chưa cài đặt đáp án';
       const box=document.createElement('div');box.className='rb '+(has?cls:'');
       q.options.forEach((optTxt,j)=>{
         const w=document.createElement('span');w.className='lt';
         const ic=document.createElement('span');
-        if(has&&q.pick===j){ic.className='ic '+cls;ic.textContent=ok?'✓':'✕'}
+        const picked=q.isMulti?(Array.isArray(q.picks)&&q.picks.includes(j)):(q.pick===j);
+        const isAns=q.isMulti?(Array.isArray(q.answers)&&q.answers.includes(j)):(q.answer===j);
+        if(has&&picked){
+          const itemOk=q.isMulti?isAns:ok;
+          ic.className='ic '+(itemOk?'good':'bad');
+          ic.textContent=itemOk?'✓':'✕';
+        }
         w.append(ic,String.fromCharCode(65+j)+(q.isTf?'. '+optTxt:''));box.appendChild(w);
       });
       r.append(lab,box);c.appendChild(r);
@@ -2655,3 +2738,4 @@ function render(){
 
 </body>
 </html>
+```
