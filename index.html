@@ -595,7 +595,7 @@ main{width:min(100%,1080px)}
 .result-actions .action-primary{background:linear-gradient(135deg,#635bdf,#4f46e5);border-color:#6258df;color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.24)}
 .result-actions .action-wrong{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#ea8b13;color:#fff;box-shadow:0 8px 20px rgba(234,139,19,.2)}
 .result-actions .action-back{background:var(--bg);border-color:var(--bd);color:var(--tx);margin-left:auto}
-#score{margin-top:8px;line-height:1.45}
+#score{margin-top:8px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:normal}
 #out .card.intro{max-width:700px}
 button{line-height:1.35}
 @media(max-width:700px){
@@ -2804,13 +2804,13 @@ function run3dCarouselTransition(dir,applyState,afterRender){
     {transform:'translate3d(0%,0,0px) rotateY(0deg)',opacity:1},
     {transform:'translate3d('+(-50*dir)+'%,0,-165px) rotateY('+(21*dir)+'deg)',opacity:.45,offset:.48},
     {transform:'translate3d('+(-106*dir)+'%,0,-225px) rotateY('+(26*dir)+'deg)',opacity:0}
-  ],{duration:960,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'forwards'});
+  ],{duration:640,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'forwards'});
 
   const inAnim=inPlane.animate([
     {transform:'translate3d('+(105*dir)+'%,0,-205px) rotateY('+(-25*dir)+'deg)',opacity:0},
     {transform:'translate3d('+(22*dir)+'%,0,-42px) rotateY('+(-6*dir)+'deg)',opacity:1,offset:.46},
     {transform:'translate3d(0%,0,0px) rotateY(0deg)',opacity:1}
-  ],{duration:1020,delay:35,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'both'});
+  ],{duration:680,delay:30,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'both'});
 
   let handedOff=false;
   const handoff=()=>{
@@ -2821,7 +2821,7 @@ function run3dCarouselTransition(dir,applyState,afterRender){
     __sliding3d=false;
   };
   inAnim.onfinish=handoff;
-  setTimeout(handoff,1120);
+  setTimeout(handoff,780);
 }
 
 function render(){
@@ -2845,7 +2845,7 @@ function render(){
       const gradable=qs.filter(q=>q.isMulti?(Array.isArray(q.answers)&&q.answers.length>0):q.answer>=0).length;
       const ok=qs.filter(q=>getQuestionStatus(q)==='correct').length;
       const point10=gradable?(ok/gradable*10).toFixed(2).replace(/\.?0+$/,''):'0';
-      run3dCarouselTransition(1,()=>{checked=true;reviewFilter='all';render()},()=>animateScoreRoll(ok,gradable,point10));
+      run3dCarouselTransition(1,()=>{checked=true;reviewFilter='all';render()});
     };
     wrap.append(leftGroup,sb);
     o.appendChild(wrap);
